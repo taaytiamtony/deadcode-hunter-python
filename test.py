@@ -18,4 +18,16 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d)/'bad.py').write_text('def bad(')
             self.assertEqual(len(scan(d)['errors']),1)
+    def test_imports(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/'lib.py').write_text('from sys import path as p\nimport json, os\nprint(os.name)\n__all__=["p"]')
+            (root/'__init__.py').write_text('import exposed')
+            (root/'dist').mkdir()
+            (root/'dist'/'copy.py').write_text('import ignored')
+            (root/'link.py').symlink_to(root/'lib.py')
+            self.assertFalse(scan(d)['candidates'])
+            report=scan(d,imports=True)
+            self.assertEqual(report['files'],2)
+            self.assertEqual([x['name'] for x in report['candidates']],['json'])
 unittest.main()

@@ -7,4 +7,6 @@ await more();check($('snippet').textContent.includes('print(used())'),'surroundi
 check(!JSON.stringify(portable()).includes(report.root),'relative report')
 $('type').value='class';filterList();check($('expand').disabled,'type filter')
 $('type').value='';filterList()
+checkControls()
+$('imports').checked=true;await rescan();check(!directory && report.files===1,'rescan')
 return 'PASS · preview and search'

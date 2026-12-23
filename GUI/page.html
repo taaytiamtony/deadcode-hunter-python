@@ -7,14 +7,14 @@
 #snippet{background:#152238;color:#cde7ef;border-radius:12px;padding:20px;min-height:145px}#snippet span{color:#8da2bf;display:inline-block;width:42px}
 </style><main><div class="line"><div><h1>Проверка кода</h1><p>Функции и классы без найденных ссылок</p></div>
 <div class="row"><button onclick="scan('')">Пример</button><button class="primary" id="scan" onclick="pick()">Выбрать папку…</button></div></div>
-<div id="root" class="path" style="margin-top:12px"></div>
+<div class="row"><label><input id="imports" type="checkbox" onchange="rescan()"> Проверять импорты</label><button id="again" onclick="rescan()">Проверить заново</button></div><div id="root"  class="path" style="margin-top:12px"></div>
 <div class="card metrics"><div><small>Проверено файлов</small><b id="total">—</b></div><div><small>Кандидаты</small><b id="found">—</b></div><div><small>Ошибки чтения и разбора</small><b id="skipped">—</b></div></div>
 <details id="issues" hidden class="note"><summary>Пропущенные файлы</summary><pre id="errors"></pre></details>
-<div class="grid"><section class="card stack"><h2>Кандидаты</h2><input id="filter" type="search" placeholder="Поиск по имени или файлу" oninput="filterList()"><select id="type" aria-label="Тип" onchange="filterList()"><option value="">Все типы</option><option value="function">Функции</option><option value="class">Классы</option></select><div id="list"></div></section>
+<div class="grid"><section class="card stack"><h2>Кандидаты</h2><input id="filter" type="search" placeholder="Поиск по имени или файлу" oninput="filterList()"><select id="type" aria-label="Тип" onchange="filterList()"><option value="">Все типы</option><option value="function">Функции</option><option value="import">Импорты</option><option value="class">Классы</option></select><div id="list"></div></section>
 <section class="card stack"><div class="line"><h2 id="symbol" style="overflow-wrap:anywhere">Фрагмент</h2><button id="show" onclick="host('show',{text:file})">В Finder</button></div>
 <div id="location" class="path"></div><pre id="snippet" style="max-height:40vh;overflow:auto"></pre><button id="expand" onclick="more()">Показать контекст · до 300 строк</button>
 <div class="note">Проверьте публичный API и динамические вызовы. Отсутствие ссылок в дереве ещё не доказывает, что код можно удалить.</div>
-<small>В JSON попадут относительные пути и фрагменты кода.</small><button disabled id="export" onclick="save('deadcode.json',JSON.stringify(portable(),null,2))">Сохранить отчёт JSON</button>
+<small>Импорт может использоваться для регистрации расширений. В JSON попадут относительные пути и фрагменты кода.</small><button disabled id="export" onclick="save('deadcode.json',JSON.stringify(portable(),null,2))">Сохранить отчёт JSON</button>
 </section></div></main>
 <script>
 let report,file,selected
@@ -30,8 +30,13 @@ async function more(){
  if(c===selected)display(r.lines,r.start)
 }
 async function pick(){const path=await host('folder');if(path)await scan(path)}
+let directory=''
+function rescan(){return scan(directory)}
 function scan(root){return job('scan',async()=>{
- $('export').disabled=true;report=await host('scan',{root});$('export').disabled=false
+ $('export').disabled=true;$('imports').disabled=$('again').disabled=true
+ try{report=await host('scan',{root,imports:$('imports').checked});directory=root}
+ finally{$('imports').disabled=$('again').disabled=false}
+ $('export').disabled=false
  $('root').textContent=root||'Демонстрационный проект  /  sample'
  $('total').textContent=report.files;$('skipped').textContent=report.errors.length;$('found').textContent=report.candidates.length
  $('issues').hidden=!report.errors.length;$('errors').textContent=report.errors.join('\n')
@@ -46,7 +51,7 @@ function filterList(){
   b.onclick=()=>{
    $('list').querySelector('.active')?.classList.remove('active');b.className='active'
    selected=c;$('expand').disabled=false;file=report.root+'/'+c.file;$('show').disabled=false
-   $('symbol').textContent=c.name;$('location').textContent=c.file+'  /  Строки '+c.line+'–'+c.end
+   $('symbol').textContent=(c.kind==='import'?'import ':'')+c.name;$('location').textContent=c.file+'  /  Строки '+c.line+'–'+c.end
    $('snippet').innerHTML=c.preview.split('\n').map((s,i)=>'<span>'+(c.line+i)+'</span>'+esc(s)).join('\n')
   }
   $('list').append(b)
