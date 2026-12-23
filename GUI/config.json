@@ -1,0 +1,12 @@
+{
+  "name": "DeadCode Hunter",
+  "color": "b34a16",
+  "path": "M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10M16 16L22 22M7 10L9 8M7 10L9 12M13 8L15 10L13 12",
+  "subtitle": "Анализ Python",
+  "status": "Только чтение",
+  "files": [
+    "hunter.py",
+    "sample/example.py"
+  ],
+  "pattern": "2"
+}

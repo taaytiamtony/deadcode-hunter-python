@@ -1,0 +1,58 @@
+<style>.grid .stack{gap:10px}#snippet{min-height:100px!important}.metrics{margin:12px 0!important;padding:10px 20px!important}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0;padding:16px 22px}
+.metrics div+div{border-left:1px solid var(--line);padding-left:22px}
+.metrics b{font-size:28px;display:block}.metrics div:nth-child(2){color:var(--accent)}
+#list{max-height:350px;overflow:auto}#list button{display:block;width:100%;margin-bottom:6px;overflow-wrap:anywhere;text-align:left}
+#list .active{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+#snippet{background:#152238;color:#cde7ef;border-radius:12px;padding:20px;min-height:145px}#snippet span{color:#8da2bf;display:inline-block;width:42px}
+</style><main><div class="line"><div><h1>Проверка кода</h1><p>Функции и классы без найденных ссылок</p></div>
+<div class="row"><button onclick="scan('')">Пример</button><button class="primary" id="scan" onclick="pick()">Выбрать папку…</button></div></div>
+<div id="root" class="path" style="margin-top:12px"></div>
+<div class="card metrics"><div><small>Проверено файлов</small><b id="total">—</b></div><div><small>Кандидаты</small><b id="found">—</b></div><div><small>Ошибки чтения и разбора</small><b id="skipped">—</b></div></div>
+<details id="issues" hidden class="note"><summary>Пропущенные файлы</summary><pre id="errors"></pre></details>
+<div class="grid"><section class="card stack"><h2>Кандидаты</h2><input id="filter" type="search" placeholder="Поиск по имени или файлу" oninput="filterList()"><select id="type" aria-label="Тип" onchange="filterList()"><option value="">Все типы</option><option value="function">Функции</option><option value="class">Классы</option></select><div id="list"></div></section>
+<section class="card stack"><div class="line"><h2 id="symbol" style="overflow-wrap:anywhere">Фрагмент</h2><button id="show" onclick="host('show',{text:file})">В Finder</button></div>
+<div id="location" class="path"></div><pre id="snippet" style="max-height:40vh;overflow:auto"></pre><button id="expand" onclick="more()">Показать контекст · до 300 строк</button>
+<div class="note">Проверьте публичный API и динамические вызовы. Отсутствие ссылок в дереве ещё не доказывает, что код можно удалить.</div>
+<small>В JSON попадут относительные пути и фрагменты кода.</small><button disabled id="export" onclick="save('deadcode.json',JSON.stringify(portable(),null,2))">Сохранить отчёт JSON</button>
+</section></div></main>
+<script>
+let report,file,selected
+function portable(){
+ return {files:report.files,errors:report.errors.map(e=>e.split(report.root+'/').join('')),candidates:report.candidates}
+}
+function display(lines,n){
+ $('snippet').innerHTML=lines.map((s,i)=>'<span>'+(n+i)+'</span>'+esc(s)).join('\n')
+}
+async function more(){
+ let c=selected
+ let r=await host('preview',{...c,root:report.root})
+ if(c===selected)display(r.lines,r.start)
+}
+async function pick(){const path=await host('folder');if(path)await scan(path)}
+function scan(root){return job('scan',async()=>{
+ $('export').disabled=true;report=await host('scan',{root});$('export').disabled=false
+ $('root').textContent=root||'Демонстрационный проект  /  sample'
+ $('total').textContent=report.files;$('skipped').textContent=report.errors.length;$('found').textContent=report.candidates.length
+ $('issues').hidden=!report.errors.length;$('errors').textContent=report.errors.join('\n')
+ $('type').value='';$('filter').value='';filterList()
+})}
+function filterList(){
+ const q=$('filter').value.toLowerCase();$('list').replaceChildren()
+ for(const c of report?.candidates||[]){
+  if($('type').value && $('type').value!==c.kind)continue
+  if(!(c.name+' '+c.file).toLowerCase().includes(q))continue
+  let b=document.createElement('button');b.innerHTML=esc(c.name)+'<br><small>'+esc(c.file)+' · '+c.line+'</small>'
+  b.onclick=()=>{
+   $('list').querySelector('.active')?.classList.remove('active');b.className='active'
+   selected=c;$('expand').disabled=false;file=report.root+'/'+c.file;$('show').disabled=false
+   $('symbol').textContent=c.name;$('location').textContent=c.file+'  /  Строки '+c.line+'–'+c.end
+   $('snippet').innerHTML=c.preview.split('\n').map((s,i)=>'<span>'+(c.line+i)+'</span>'+esc(s)).join('\n')
+  }
+  $('list').append(b)
+ }
+ if($('list').firstChild)$('list').firstChild.click()
+ else{selected=null;$('expand').disabled=true;$('list').textContent='Нет совпадений';$('symbol').textContent='Фрагмент';$('snippet').textContent='Нет выбранного кода';$('location').textContent='';$('show').disabled=true}
+}
+const ready=scan('')
+</script>
